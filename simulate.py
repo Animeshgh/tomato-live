@@ -1,6 +1,7 @@
 """Race tests + load simulator. Usage: python simulate.py  (app running with EVAL_ENABLED=true)"""
 import hashlib, hmac, json, random, time, uuid, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
+
 BASE = "http://localhost:8080"
 
 def call(method, path, body=None, token=None, headers=None):
@@ -32,16 +33,28 @@ def ready_order(a, near):
         call("POST", f"/api/orders/{o['id']}/status", {"status": s}, shop["token"])
     return o["id"]
 
-def ping(r, near): call("POST", f"/api/riders/{r['id']}/location", near, r["token"])
+def ping(r, near):
+    code = call("POST", f"/api/riders/{r['id']}/location", near, r["token"])[0]
+    if code != 200: print("ping failed:", code)
+    
 def offers(r): return call("GET", f"/api/riders/{r['id']}/offers", token=r["token"])[1]["offers"]
 def accept(r, offer): return call("POST", f"/api/riders/{r['id']}/offers/{offer}/accept", token=r["token"])[0]
 
 def race_test():
     near = {"lat": random.uniform(10, 20), "lng": 80.0}  # fresh area, away from other riders
-    a = actors(1, 1, near); r = a["riders"][0]; ping(r, near)
-    ready_order(a, near); ready_order(a, near); time.sleep(3)
-    ids = [o["offer_id"] for o in offers(r)]
+    a = actors(1, 1, near); r = a["riders"][0]
+    code = call("POST", f"/api/riders/{r['id']}/location", near, r["token"])[0]
+    assert code == 200, f"ping failed: {code}"
+    ready_order(a, near); ready_order(a, near)
+
+    ids = []
+    for _ in range(20):
+        ids = [o["offer_id"] for o in offers(r)]
+        if len(ids) == 2:
+            break
+        time.sleep(1)
     assert len(ids) == 2, f"expected 2 offers, got {len(ids)}"
+
     with ThreadPoolExecutor(4) as pool:
         codes = list(pool.map(lambda i: accept(r, i), ids * 2))
     assert codes.count(200) == 1, f"capacity broken: {codes}"
