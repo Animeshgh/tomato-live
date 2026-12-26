@@ -13,7 +13,27 @@ Java 21 or newer, Maven, Docker. MySQL runs on port 3307.
 
 ## AI usage
 AI (Claude) wrote most of the code. I set it up, ran it locally
-and ran the race test in simulate.py, which passed.# Tomato Live
+and ran the race test in simulate.py, which passed.## Live demo
+API: https://tomato-live-production-d0ba1f66.up.railway.app
+Docs: https://tomato-live-production-d0ba1f66.up.railway.app/docs
+
+## Requirements
+Java 21 or newer, Maven, Docker. MySQL runs on port 3307.
+
+## Design choices
+- One rider per order: accept runs in one transaction with conditional updates.
+- Capacity: rider load increases only while below capacity.
+- Riders silent for 60 seconds get no offers.
+- Order flow: PLACED, ACCEPTED (only after payment), READY, PICKED_UP, DELIVERED.
+
+## Known limits
+- ETA is a straight-line estimate.
+- Run only one app instance.
+- Without ANTHROPIC_API_KEY, AI support gives a fixed reply with no tool calls.
+
+## AI usage
+AI (Claude) wrote most of the code. I set it up, ran it locally
+and on Railway, and ran the race test in simulate.py, which passed.# Tomato Live
 
 Run: `docker compose up -d`, set `EVAL_ENABLED=true`, then `mvn spring-boot:run`. API docs: /docs
 
