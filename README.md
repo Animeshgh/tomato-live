@@ -1,4 +1,19 @@
-# Tomato Live
+## Requirements
+Java 21 or newer, Maven, Docker. MySQL runs on port 3307.
+
+## Design choices
+- One rider per order: accept runs in one transaction with conditional updates.
+- Capacity: rider load increases only while below capacity.
+- Riders silent for 60 seconds get no offers.
+- Order flow: PLACED, ACCEPTED (only after payment), READY, PICKED_UP, DELIVERED.
+
+## Known limits
+- ETA is a straight-line estimate.
+- Run only one app instance.
+
+## AI usage
+AI (Claude) wrote most of the code. I set it up, ran it locally
+and ran the race test in simulate.py, which passed.# Tomato Live
 
 Run: `docker compose up -d`, set `EVAL_ENABLED=true`, then `mvn spring-boot:run`. API docs: /docs
 
